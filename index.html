@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keep the Thinking — a classroom AI reflection tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,520;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1d2433;
+    --ink-soft:#3f4757;
+    --muted:#727a8a;
+    --faint:#9aa1b0;
+    --bg:#f6f7f9;
+    --card:#ffffff;
+    --line:#e7e9ee;
+    --line-soft:#eef0f4;
+    --brand:#2b6cb0;        /* calm blue */
+    --brand-soft:#eaf2fa;
+    --teal:#2c8a7d;         /* strong / ready */
+    --teal-soft:#e7f3f1;
+    --amber:#b78334;        /* guardrails */
+    --amber-soft:#f7f0e2;
+    --rose:#b5546a;         /* redesign — softened, not harsh red */
+    --rose-soft:#f7ebee;
+    --radius:14px;
+    --radius-sm:9px;
+    --shadow:0 1px 2px rgba(29,36,51,.04), 0 8px 24px rgba(29,36,51,.06);
+    --shadow-lift:0 2px 4px rgba(29,36,51,.05), 0 14px 40px rgba(29,36,51,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.55;font-size:15px;
+    -webkit-font-smoothing:antialiased;padding-bottom:60px;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:0 20px}
+  h1,h2,h3{letter-spacing:-.01em;font-weight:650}
+
+  /* ---------- header ---------- */
+  header{padding:44px 0 20px}
+  .kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--brand);
+    background:var(--brand-soft);padding:6px 12px;border-radius:20px;letter-spacing:.01em;margin-bottom:18px}
+  .kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brand)}
+  h1{font-size:30px;line-height:1.15;margin-bottom:12px}
+  .subtitle{font-size:16px;color:var(--muted);max-width:60ch;line-height:1.55}
+
+  /* ---------- responding-to section ---------- */
+  .framing{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px 24px;margin:24px 0;box-shadow:var(--shadow)}
+  .framing h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:12px;font-weight:650}
+  .framing p{font-size:14.5px;color:var(--ink-soft);margin-bottom:12px;line-height:1.6}
+  .framing p:last-child{margin-bottom:0}
+  .framing .q{border-left:3px solid var(--brand);padding:2px 0 2px 16px;color:var(--ink);font-weight:500;font-style:italic}
+
+  /* ---------- how to use ---------- */
+  .howto{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0 8px}
+  .howto .h-item{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--radius-sm);padding:12px 14px;font-size:13px;color:var(--ink-soft)}
+  .howto .h-item b{color:var(--ink);font-weight:600}
+  @media(max-width:560px){.howto{grid-template-columns:1fr}}
+
+  /* ---------- section headers ---------- */
+  .section-h{display:flex;align-items:baseline;gap:12px;margin:34px 0 4px}
+  .section-h .num{font-size:12px;font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}
+  .section-h h2{font-size:19px;color:var(--ink)}
+  .section-desc{font-size:14px;color:var(--muted);margin:4px 0 16px}
+
+  /* ---------- context intake ---------- */
+  .intake{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:8px 24px 24px;box-shadow:var(--shadow)}
+  .field{padding:16px 0;border-bottom:1px solid var(--line-soft)}
+  .field:last-child{border-bottom:none}
+  .field label{display:block;font-size:13.5px;font-weight:600;color:var(--ink);margin-bottom:7px}
+  .field .hint{font-weight:400;color:var(--faint);font-size:12.5px}
+  .field input[type=text], .field textarea{
+    width:100%;font:inherit;font-size:15px;padding:11px 13px;border:1px solid var(--line);
+    background:var(--bg);color:var(--ink);border-radius:var(--radius-sm);resize:vertical;transition:border-color .15s,background .15s}
+  .field input[type=text]:focus, .field textarea:focus{outline:none;border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px var(--brand-soft)}
+  .pills{display:flex;flex-wrap:wrap;gap:7px}
+  .pill{font-size:13px;padding:7px 13px;border:1px solid var(--line);background:var(--bg);color:var(--ink-soft);
+    border-radius:20px;cursor:pointer;transition:all .13s;user-select:none}
+  .pill:hover{border-color:var(--brand);color:var(--brand)}
+  .pill.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+  @media(max-width:560px){.two-col{grid-template-columns:1fr}}
+
+  /* why-this-matters bridge */
+  .bridge{font-size:15px;color:var(--ink-soft);line-height:1.6;padding:2px 0 2px 18px;
+    border-left:3px solid var(--teal);margin:24px 2px 4px;max-width:64ch}
+
+  /* example chips */
+  .examples{margin:14px 0 2px}
+  .examples .ex-label{font-size:12.5px;color:var(--muted);margin-bottom:9px;font-weight:500}
+  .examples .ex-note{font-size:12px;color:var(--faint);margin-top:11px;line-height:1.5;font-style:italic}
+  .ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  @media(max-width:560px){.ex-grid{grid-template-columns:1fr}}
+  .ex{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);
+    padding:12px 14px;cursor:pointer;transition:all .14s;font:inherit}
+  .ex:hover{border-color:var(--brand);box-shadow:var(--shadow);transform:translateY(-1px)}
+  .ex b{display:block;font-size:13.5px;color:var(--ink);margin-bottom:3px;font-weight:600}
+  .ex span{font-size:12px;color:var(--muted);line-height:1.4}
+
+  /* ---------- dimensions ---------- */
+  .progress-bar{position:sticky;top:0;z-index:20;background:var(--bg);padding:14px 0 10px;margin-bottom:4px}
+  .progress-track{display:flex;gap:6px;align-items:center}
+  .progress-seg{flex:1;height:6px;background:var(--line);border-radius:4px;overflow:hidden;position:relative}
+  .progress-seg i{display:block;height:100%;width:0;border-radius:4px;transition:width .3s ease}
+  .progress-seg.done i{width:100%}
+  .progress-label{font-size:12px;color:var(--muted);white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+
+  .dim{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:14px;overflow:hidden;box-shadow:var(--shadow);transition:box-shadow .2s}
+  .dim.answered{box-shadow:var(--shadow),inset 3px 0 0 var(--teal)}
+  .dim-top{padding:20px 22px 4px}
+  .dim-tag{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+  .dim-num{font-size:11px;font-weight:700;color:#fff;background:var(--ink);width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+  .dim-name{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .dim-weight{margin-left:auto;font-size:10.5px;font-weight:600;color:var(--amber);background:var(--amber-soft);padding:3px 9px;border-radius:12px}
+  .dim-q{font-size:17.5px;font-weight:600;color:var(--ink);line-height:1.35;margin-bottom:3px}
+  .dim-core{font-size:13.5px;color:var(--muted);margin-bottom:4px}
+  .opts{padding:14px 22px 20px;display:flex;flex-direction:column;gap:9px}
+  .opt{display:flex;gap:13px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-sm);
+    cursor:pointer;transition:all .14s;background:#fff}
+  .opt:hover{border-color:var(--faint);background:var(--bg)}
+  .opt input{position:absolute;opacity:0;pointer-events:none}
+  .opt .dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);margin-top:1px;transition:all .14s;position:relative}
+  .opt .otext{font-size:14px;color:var(--ink-soft);line-height:1.45}
+  .opt.sel{border-color:currentColor}
+  .opt.lvl-3{color:var(--teal)} .opt.lvl-2{color:var(--amber)} .opt.lvl-1{color:var(--rose)}
+  .opt.sel.lvl-3{background:var(--teal-soft)} .opt.sel.lvl-2{background:var(--amber-soft)} .opt.sel.lvl-1{background:var(--rose-soft)}
+  .opt.sel .dot{border-color:currentColor;background:currentColor;box-shadow:inset 0 0 0 3px #fff}
+  .opt .otext b{color:inherit;font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase;display:block;margin-bottom:3px}
+  .opt.sel .otext{color:var(--ink)}
+
+  /* ---------- generate button ---------- */
+  .generate{text-align:center;margin:26px 0 8px}
+  .btn{font:inherit;font-size:15px;font-weight:600;padding:14px 28px;border-radius:var(--radius-sm);cursor:pointer;border:1px solid transparent;transition:all .15s}
+  .btn-primary{background:var(--brand);color:#fff;box-shadow:0 6px 18px rgba(43,108,176,.25)}
+  .btn-primary:hover{background:#255f9c;transform:translateY(-1px)}
+  .btn-ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+  .btn-ghost:hover{border-color:var(--faint)}
+  .gen-hint{font-size:12.5px;color:var(--faint);margin-top:10px}
+
+  /* ---------- result card ---------- */
+  .card-wrap{margin:16px 0;display:none}
+  .card-wrap.show{display:block;animation:rise .45s cubic-bezier(.2,.7,.3,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .rcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-lift);overflow:hidden}
+  .rcard-head{padding:26px 28px;border-bottom:1px solid var(--line-soft);position:relative}
+  .rcard-head.r-ready{background:linear-gradient(180deg,var(--teal-soft),#fff)}
+  .rcard-head.r-guard{background:linear-gradient(180deg,var(--amber-soft),#fff)}
+  .rcard-head.r-redesign{background:linear-gradient(180deg,var(--rose-soft),#fff)}
+  .rcard-eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .readiness{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .readiness .badge{font-size:20px;font-weight:700;letter-spacing:-.01em}
+  .r-ready .badge{color:var(--teal)} .r-guard .badge{color:var(--amber)} .r-redesign .badge{color:var(--rose)}
+  .readiness .icon{width:34px;height:34px;border-radius:9px;flex:none;display:grid;place-items:center;font-size:18px}
+  .r-ready .icon{background:var(--teal-soft)} .r-guard .icon{background:var(--amber-soft)} .r-redesign .icon{background:var(--rose-soft)}
+  .rcard-why{font-size:14.5px;color:var(--ink-soft);line-height:1.6;max-width:64ch}
+
+  /* balance visual */
+  .balance{padding:20px 28px;border-bottom:1px solid var(--line-soft)}
+  .balance-h{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}
+  .bal-row{display:flex;align-items:center;gap:14px;margin-bottom:11px}
+  .bal-row:last-child{margin-bottom:0}
+  .bal-name{font-size:13px;font-weight:600;color:var(--ink);width:150px;flex:none}
+  .bal-track{flex:1;height:8px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
+  .bal-fill{height:100%;border-radius:5px;transition:width .5s ease}
+  .bal-fill.l3{background:var(--teal)} .bal-fill.l2{background:var(--amber)} .bal-fill.l1{background:var(--rose)}
+  .bal-state{font-size:11px;font-weight:600;width:78px;flex:none;text-align:right}
+  .bal-state.l3{color:var(--teal)} .bal-state.l2{color:var(--amber)} .bal-state.l1{color:var(--rose)}
+
+  /* reflection card body */
+  .rcard-body{padding:22px 28px 26px}
+  .rc-section-label{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+  .rc-row{padding:14px 0;border-bottom:1px solid var(--line-soft);display:grid;grid-template-columns:190px 1fr;gap:16px}
+  .rc-row:last-child{border-bottom:none}
+  .rc-row .rc-k{font-size:13px;font-weight:600;color:var(--ink)}
+  .rc-row .rc-v{font-size:14px;color:var(--ink-soft);line-height:1.55}
+  @media(max-width:560px){.rc-row{grid-template-columns:1fr;gap:4px}}
+
+  /* implementation lens */
+  .lens{background:var(--brand-soft);border:1px solid #d4e4f3;border-radius:var(--radius);padding:20px 24px;margin-top:18px}
+  .lens h3{font-size:14px;color:var(--brand);margin-bottom:4px;font-weight:700}
+  .lens p{font-size:13px;color:var(--ink-soft);margin-bottom:12px}
+  .lens ul{list-style:none;display:flex;flex-direction:column;gap:9px}
+  .lens li{font-size:13.5px;color:var(--ink);padding-left:24px;position:relative;line-height:1.5}
+  .lens li::before{content:"?";position:absolute;left:0;top:-1px;width:17px;height:17px;background:var(--brand);color:#fff;border-radius:50%;font-size:11px;font-weight:700;display:grid;place-items:center}
+
+  .card-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+
+  /* footer notes */
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:36px}
+  @media(max-width:560px){.notes{grid-template-columns:1fr}}
+  .note{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+  .note h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px;font-weight:700}
+  .note ul{list-style:none;display:flex;flex-direction:column;gap:7px}
+  .note li{font-size:13px;color:var(--ink-soft);line-height:1.5;padding-left:16px;position:relative}
+  .note li::before{content:"";position:absolute;left:0;top:8px;width:5px;height:5px;border-radius:50%;background:var(--faint)}
+  .note.disclaimer li::before{background:var(--rose);border-radius:1px}
+
+  .foot-meta{text-align:center;font-size:12.5px;color:var(--faint);margin-top:30px;line-height:1.6}
+  .foot-meta .sources{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--faint);max-width:60ch;margin-left:auto;margin-right:auto}
+
+  /* toast */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;
+    padding:12px 22px;border-radius:24px;font-size:13.5px;font-weight:500;box-shadow:var(--shadow-lift);opacity:0;transition:all .3s;z-index:50}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+  @media print{
+    body{background:#fff;padding:0}
+    header,.framing,.howto,.section-h,.section-desc,.intake,.examples,.progress-bar,#dimensions,.generate,.notes,.foot-meta,.card-actions,.lens{display:none!important}
+    .card-wrap{display:block!important;margin:0}
+    .rcard{border:1px solid #ccc;box-shadow:none}
+  }
+
+  /* ===== Keep the Thinking — identity overrides ===== */
+  :root{
+    --ink:#232820; --ink-soft:#43493c; --muted:#767c6c; --faint:#9ba18e;
+    --bg:#faf7ef; --card:#fffdf7; --line:#e7e1d0; --line-soft:#efeadb;
+    --brand:#2e6b4f; --brand-soft:#e9f1e9;
+    --teal:#2e6b4f; --teal-soft:#e7f1ea;
+    --amber:#b07d2a; --amber-soft:#f6efdc;
+    --rose:#a8544d; --rose-soft:#f6e9e5;
+    --shadow:0 1px 2px rgba(46,58,44,.05), 0 10px 28px rgba(46,58,44,.07);
+    --shadow-lift:0 2px 4px rgba(46,58,44,.06), 0 16px 44px rgba(46,58,44,.11);
+  }
+  body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(900px 400px at 92% -6%, rgba(46,107,79,.06), transparent 60%),
+      radial-gradient(700px 380px at -6% 4%, rgba(176,125,42,.05), transparent 55%),
+      var(--bg);}
+  h1{font-family:'Fraunces',Georgia,'Times New Roman',serif;font-weight:600;font-size:40px;letter-spacing:-.015em}
+  .section-h h2{font-family:'Fraunces',Georgia,serif;font-weight:600}
+  .framing h2{letter-spacing:.07em}
+  .framing .q{border-left-color:var(--brand);font-family:'Fraunces',Georgia,serif;font-size:16.5px;font-style:italic}
+  .kicker{background:var(--brand-soft);color:var(--brand)}
+  .kicker::before{background:var(--brand)}
+  .dim-num{background:var(--brand)}
+  .dim-name{letter-spacing:.06em}
+  .btn-primary{background:var(--brand);box-shadow:0 6px 18px rgba(46,107,79,.28)}
+  .btn-primary:hover{background:#275d44}
+  .lens{background:var(--brand-soft);border-color:#d7e5d8}
+  .lens h3{color:var(--brand)}
+  .lens li::before{background:var(--brand)}
+  .bridge{border-left-color:var(--brand);font-family:'Fraunces',Georgia,serif;font-style:italic;font-size:15.5px}
+  .rcard-eyebrow{color:var(--brand)}
+  .disagree{margin-top:12px;font-size:12.5px;color:var(--muted);font-style:italic;border-top:1px dashed var(--line);padding-top:10px;max-width:56ch}
+  .foot-meta .sources{line-height:1.7}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="kicker">An independent project, built out of a love for teaching</div>
+    <h1>Keep the Thinking</h1>
+    <p class="subtitle">A two-minute reflection tool for teachers. Before you bring one specific AI use to your students, check whether it protects their thinking, strengthens your relationship with them, centers their voice, advances equity, and keeps you in the loop.</p>
+  </header>
+
+  <div class="framing">
+    <h2>Why this exists</h2>
+    <p>I come from the world of classrooms and child development, and as AI tools pour into schools, I kept noticing where the real decision lives. It is not in a district policy or a keynote. It is a teacher on a Sunday night, looking at one specific tool, one specific assignment, one specific class, and wondering:</p>
+    <p class="q">Will this AI use keep my students doing the thinking, or quietly do it for them?</p>
+    <p>Most guidance answers a different, easier question, whether a tool is good or bad in general. This little tool sits with the harder one. It will not give you a verdict. It gives you a structured way to look, and a card you can bring to a colleague, a coach, or a team.</p>
+  </div>
+
+  <div class="howto">
+    <div class="h-item"><b>Use alone</b> for a quick reflection before trying an AI use with your students.</div>
+    <div class="h-item"><b>Use with a coach</b> to think through a use case together.</div>
+    <div class="h-item"><b>Use with your grade team or department</b> to discuss one shared use.</div>
+    <div class="h-item"><b>Use after trying it with one class</b> to decide what needs to change.</div>
+  </div>
+
+  <div class="bridge">
+    Human-centered AI decisions are rarely about whether a tool is good or bad in general. They depend on the learning purpose, the students, the teacher's role, and the safeguards around the use.
+  </div>
+
+  <!-- CONTEXT -->
+  <div class="section-h"><span class="num">01</span><h2>Set the context</h2></div>
+  <p class="section-desc">A quick intake so the reflection speaks to your actual situation, not a generic one.</p>
+
+  <div class="examples">
+    <div class="ex-label">Start with a sample classroom use case &mdash; each shows how implementation choices change the human-centered read:</div>
+    <div class="ex-grid" id="exGrid"></div>
+    <div class="ex-note">These are not ratings of tools. They show how the same AI category can read as human-centered or risky depending on how it's used.</div>
+  </div>
+
+  <div class="intake" id="intake" style="margin-top:16px">
+    <div class="field">
+      <label>Specific AI use case <span class="hint">— one tool, assignment, or workflow</span></label>
+      <input type="text" id="f_use" placeholder="e.g., an AI tool that drafts a lesson plan the teacher then revises">
+    </div>
+    <div class="two-col">
+      <div class="field">
+        <label>Grade band</label>
+        <div class="pills" data-single="f_grade">
+          <span class="pill">K&ndash;2</span><span class="pill">3&ndash;5</span><span class="pill">6&ndash;8</span><span class="pill">9&ndash;12</span><span class="pill">Mixed / other</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Subject or learning context</label>
+        <input type="text" id="f_subject" placeholder="e.g., middle-school math practice">
+      </div>
+    </div>
+    <div class="field">
+      <label>Who primarily uses the AI?</label>
+      <div class="pills" data-single="f_who">
+        <span class="pill">Teacher</span><span class="pill">Student</span><span class="pill">Coach</span><span class="pill">School team</span><span class="pill">Family</span><span class="pill">Other</span>
+      </div>
+    </div>
+    <div class="field">
+      <label>When is it used?</label>
+      <div class="pills" data-single="f_when">
+        <span class="pill">Planning</span><span class="pill">Instruction</span><span class="pill">Practice</span><span class="pill">Feedback</span><span class="pill">Assessment</span><span class="pill">Reflection</span><span class="pill">Family communication</span><span class="pill">Other</span>
+      </div>
+    </div>
+    <div class="field">
+      <label>Intended student benefit</label>
+      <input type="text" id="f_benefit" placeholder="e.g., faster, more specific feedback so students can revise sooner">
+    </div>
+    <div class="field">
+      <label>What student thinking, work, or evidence of learning will still be visible? <span class="hint">— the human record you'll still see</span></label>
+      <input type="text" id="f_evidence" placeholder="e.g., students' own drafts and revision notes before and after">
+    </div>
+    <div class="field">
+      <label>Who has shaped this use so far?</label>
+      <div class="pills" data-multi="f_shaped">
+        <span class="pill">Teacher</span><span class="pill">Student</span><span class="pill">Family</span><span class="pill">Leader</span><span class="pill">Coach</span><span class="pill">Vendor</span><span class="pill">No one yet</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DIMENSIONS -->
+  <div class="section-h"><span class="num">02</span><h2>Reflect across five human-centered principles</h2></div>
+  <p class="section-desc">These five draw on learning science and human-centered design: productive struggle, formative insight, co-design, access, and oversight. Student Thinking and the Teacher&ndash;Student Relationship carry the most weight, because they sit closest to what a classroom exists to do. Pick the option that most honestly fits &mdash; the goal is a useful conversation, not a high score.</p>
+
+  <div class="progress-bar">
+    <div class="progress-track">
+      <div class="progress-seg" data-p="0"><i></i></div>
+      <div class="progress-seg" data-p="1"><i></i></div>
+      <div class="progress-seg" data-p="2"><i></i></div>
+      <div class="progress-seg" data-p="3"><i></i></div>
+      <div class="progress-seg" data-p="4"><i></i></div>
+      <span class="progress-label" id="progLabel">0 of 5</span>
+    </div>
+  </div>
+
+  <div id="dimensions"></div>
+
+  <div class="generate">
+    <button class="btn btn-primary" id="genBtn">Generate reflection card</button>
+    <div class="gen-hint">Reflect on all five to generate a card you can copy into planning notes.</div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="card-wrap" id="cardWrap">
+    <div class="rcard" id="rcard">
+      <div class="rcard-head" id="rcardHead">
+        <div class="rcard-eyebrow">Keep the Thinking &middot; Reflection Card</div>
+        <div class="readiness">
+          <div class="icon" id="rIcon"></div>
+          <div class="badge" id="rBadge"></div>
+        </div>
+        <div class="rcard-why" id="rWhy"></div>
+        <div class="disagree">Disagree with the read? Good. That disagreement is exactly the conversation this card is meant to start.</div>
+      </div>
+
+      <div class="balance">
+        <div class="balance-h">Human-centered balance</div>
+        <div id="balRows"></div>
+      </div>
+
+      <div class="rcard-body" id="rcardBody"></div>
+    </div>
+
+    <div class="lens" id="lens">
+      <h3>Before a small pilot, ask&hellip;</h3>
+      <p>Questions surfaced by the dimensions that need the most attention.</p>
+      <ul id="lensList"></ul>
+    </div>
+
+    <div class="card-actions">
+      <button class="btn btn-primary" id="copyBtn">Copy reflection card</button>
+      <button class="btn btn-ghost" id="printBtn">Print / save card</button>
+      <button class="btn btn-ghost" id="resetBtn">Start another use case</button>
+    </div>
+  </div>
+
+  <!-- NOTES -->
+  <div class="notes">
+    <div class="note">
+      <h3>How to read this</h3>
+      <ul>
+        <li>The readiness read is a prompt for judgment, not a verdict &mdash; you and your team decide.</li>
+        <li>A single dimension needing attention can matter more than a high overall picture.</li>
+        <li>It's designed to be filled out <i>with</i> teachers and students, in the spirit of co-design.</li>
+      </ul>
+    </div>
+    <div class="note disclaimer">
+      <h3>What this is not</h3>
+      <ul>
+        <li>Not a replacement for your school's policies, frameworks, or coaching.</li>
+        <li>Not a policy or compliance tool.</li>
+        <li>Not a complete AI evaluation rubric.</li>
+        <li>Not a verdict; you and your colleagues stay the judges.</li>
+        <li>A first-draft concept prototype meant to invite feedback.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="foot-meta">
+    Designed as a lightweight reflection artifact for conversation, adaptation, and feedback.
+    <div class="sources">Grounded in ideas from learning science: productive struggle and desirable difficulties, formative assessment, and the craft of reading student thinking.<br>Built by Arielle Rosenberg &middot; a passion project at the corner of education and AI.</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- DATA ---------------- */
+const DIMENSIONS=[
+  {
+    key:"agency", name:"Student Thinking / Agency", weight:2,
+    q:"Will your students still do the important thinking?",
+    core:"Student ownership of the cognitive work.",
+    opts:[
+      {lvl:3,tag:"Protects thinking",txt:"AI scaffolds, prompts, or supports student thinking while the learner still owns the work."},
+      {lvl:2,tag:"Could slip",txt:"AI helps, but students could use it to skip the productive struggle."},
+      {lvl:1,tag:"Does the thinking",txt:"AI produces the reasoning, answer, or final product for the student."}
+    ],
+    protect:{
+      3:"Your students are still doing the reasoning here — keep the task designed so the AI questions or scaffolds rather than answers.",
+      2:"Name where productive struggle should stay, and build a step where students show their thinking before the AI assists.",
+      1:"Redesign the task so your students generate and defend their own reasoning first; let AI support revision, not replace the thinking."
+    }
+  },
+  {
+    key:"relationship", name:"Teacher–Student Relationship", weight:2,
+    q:"Does this strengthen your ability to know, support, and respond to your students?",
+    core:"AI as a way to deepen human connection, not thin it.",
+    opts:[
+      {lvl:3,tag:"Deepens connection",txt:"AI gives you more time, insight, or opportunity to meaningfully support your students."},
+      {lvl:2,tag:"Unclear return",txt:"AI saves time, but it's unclear whether that time returns to student relationships."},
+      {lvl:1,tag:"Removes a touchpoint",txt:"AI removes an important moment of your judgment, feedback, conversation, or connection."}
+    ],
+    protect:{
+      3:"Protect the moments this frees up for you — name the conference, small-group time, or check-in the saved time should fund.",
+      2:"Decide explicitly where the reclaimed time goes, or the relationship gain stays theoretical.",
+      1:"Keep the human touchpoint this would automate; consider having AI prepare for that moment rather than replace it."
+    }
+  },
+  {
+    key:"voice", name:"Teacher & Student Voice", weight:1,
+    q:"Have you and your students shaped how this will be used?",
+    core:"Co-design and local adaptation.",
+    opts:[
+      {lvl:3,tag:"Co-designed",txt:"You and/or your students helped shape the use and can adapt it."},
+      {lvl:2,tag:"Informed only",txt:"Users have been informed, but had limited input."},
+      {lvl:1,tag:"Handed down",txt:"The use is handed down with little transparency, feedback, or local adaptation."}
+    ],
+    protect:{
+      3:"Keep the feedback loop open so teachers and students can keep adapting it as they learn.",
+      2:"Add one real co-design moment before going further — let your students change something about how it's used.",
+      1:"Run a small co-design session first; adoption and trust depend on users shaping the use, not just receiving it."
+    }
+  },
+  {
+    key:"equity", name:"Equity / Access", weight:1.5,
+    q:"Which of your students benefit, and who might be left out?",
+    core:"Every learner, regardless of access or support.",
+    opts:[
+      {lvl:3,tag:"Designed for access",txt:"Designed with language, disability, device access, reading level, privacy, and varied support needs in mind."},
+      {lvl:2,tag:"Depends on rollout",txt:"Equity implications are unclear or depend heavily on implementation."},
+      {lvl:1,tag:"Favors the served",txt:"Likely works best for students who already have the most access, confidence, support, or AI fluency."}
+    ],
+    protect:{
+      3:"Keep checking access as you scale — what works for this group may need adjusting for the next.",
+      2:"Pin down the access questions now: language, device, reading level, disability, privacy.",
+      1:"Try it first with the students who have the least support, and confirm it works on their devices and reading levels."
+    }
+  },
+  {
+    key:"transparency", name:"Transparency / Human Oversight", weight:1.5,
+    q:"Can you understand, check, and override what the AI is doing?",
+    core:"A human stays in the loop.",
+    opts:[
+      {lvl:3,tag:"Checkable",txt:"You can see, check, revise, and override the AI output before it matters for your students."},
+      {lvl:2,tag:"Partly visible",txt:"Some review is possible, but errors or bias could be missed."},
+      {lvl:1,tag:"Taken on trust",txt:"The AI output is treated as trustworthy without enough human review or explanation."}
+    ],
+    protect:{
+      3:"Keep the review step even once it feels routine — that's what keeps a human in the loop.",
+      2:"Tighten the review point so errors or bias are more likely to be caught before they reach students.",
+      1:"Add a required review by you before any AI output reaches a student or a record; make the reasoning visible."
+    }
+  }
+];
+
+const EXAMPLES=[
+  {
+    title:"AI lesson-plan drafter",
+    blurb:"Teacher revises an AI first draft. Human-centered — if the teacher stays the author.",
+    use:"An AI tool that drafts a lesson plan the teacher then reviews and revises",
+    grade:"6\u20138", subject:"Middle-school science", who:"Teacher", when:"Planning",
+    benefit:"More planning time to spend on tailoring instruction to students",
+    evidence:"The teacher's revised plan and the choices they changed",
+    shaped:["Teacher"],
+    answers:{agency:3, relationship:3, voice:2, equity:2, transparency:3}
+  },
+  {
+    title:"AI math-hint tutor",
+    blurb:"Hints during practice. Depends on whether it scaffolds or hands over answers.",
+    use:"An AI tutor that gives students hints during math practice",
+    grade:"3\u20135", subject:"Elementary math practice", who:"Student", when:"Practice",
+    benefit:"In-the-moment help so students stay unstuck and keep working",
+    evidence:"Students' worked steps and where they asked for hints",
+    shaped:["Teacher","Vendor"],
+    answers:{agency:2, relationship:2, voice:2, equity:2, transparency:2}
+  },
+  {
+    title:"AI essay auto-grading",
+    blurb:"Scores essays automatically. Often removes teacher judgment and student voice.",
+    use:"An AI tool that grades and scores student essays automatically",
+    grade:"9\u201312", subject:"High-school English", who:"Teacher", when:"Assessment",
+    benefit:"Faster turnaround on grading a large stack of essays",
+    evidence:"The essays themselves, though the score comes from the AI",
+    shaped:["Vendor"],
+    answers:{agency:2, relationship:1, voice:1, equity:2, transparency:1}
+  },
+  {
+    title:"AI writing support for multilingual learners",
+    blurb:"Can widen access — or quietly do the writing. Design decides which.",
+    use:"An AI writing-support tool for multilingual learners",
+    grade:"6\u20138", subject:"Language arts for multilingual learners", who:"Student", when:"Practice",
+    benefit:"Access to grade-level writing tasks while developing English",
+    evidence:"Students' drafts in their own words alongside AI-supported revisions",
+    shaped:["Teacher","Student"],
+    answers:{agency:2, relationship:3, voice:3, equity:3, transparency:2}
+  }
+];
+
+/* ---------------- STATE ---------------- */
+const state={ answers:{}, ctx:{f_grade:"",f_who:"",f_when:"",f_shaped:[]} };
+
+/* ---------------- BUILD CONTEXT PILLS ---------------- */
+document.querySelectorAll('.pills[data-single]').forEach(group=>{
+  const key=group.dataset.single;
+  group.addEventListener('click',e=>{
+    if(!e.target.classList.contains('pill'))return;
+    group.querySelectorAll('.pill').forEach(p=>p.classList.remove('on'));
+    e.target.classList.add('on');
+    state.ctx[key]=e.target.textContent.trim();
+  });
+});
+document.querySelectorAll('.pills[data-multi]').forEach(group=>{
+  const key=group.dataset.multi;
+  group.addEventListener('click',e=>{
+    if(!e.target.classList.contains('pill'))return;
+    e.target.classList.toggle('on');
+    state.ctx[key]=[...group.querySelectorAll('.pill.on')].map(p=>p.textContent.trim());
+  });
+});
+
+/* ---------------- BUILD EXAMPLES ---------------- */
+const exGrid=document.getElementById('exGrid');
+EXAMPLES.forEach((ex,i)=>{
+  const b=document.createElement('button');
+  b.className='ex';
+  b.innerHTML=`<b>${ex.title}</b><span>${ex.blurb}</span>`;
+  b.addEventListener('click',()=>loadExample(ex));
+  exGrid.appendChild(b);
+});
+
+function setSinglePill(key,val){
+  document.querySelectorAll(`.pills[data-single="${key}"] .pill`).forEach(p=>{
+    const on=p.textContent.trim()===val; p.classList.toggle('on',on);
+  });
+  state.ctx[key]=val;
+}
+function setMultiPills(key,vals){
+  document.querySelectorAll(`.pills[data-multi="${key}"] .pill`).forEach(p=>{
+    const on=vals.includes(p.textContent.trim()); p.classList.toggle('on',on);
+  });
+  state.ctx[key]=[...vals];
+}
+
+function loadExample(ex){
+  document.getElementById('f_use').value=ex.use;
+  document.getElementById('f_subject').value=ex.subject;
+  document.getElementById('f_benefit').value=ex.benefit;
+  document.getElementById('f_evidence').value=ex.evidence;
+  setSinglePill('f_grade',ex.grade);
+  setSinglePill('f_who',ex.who);
+  setSinglePill('f_when',ex.when);
+  setMultiPills('f_shaped',ex.shaped);
+  // set dimension answers
+  DIMENSIONS.forEach(d=>{
+    const lvl=ex.answers[d.key];
+    state.answers[d.key]=lvl;
+    const dimEl=document.querySelector(`.dim[data-key="${d.key}"]`);
+    dimEl.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));
+    const opt=dimEl.querySelector(`.opt[data-lvl="${lvl}"]`);
+    if(opt){opt.classList.add('sel');opt.querySelector('input').checked=true;}
+    dimEl.classList.add('answered');
+  });
+  updateProgress();
+  document.getElementById('intake').scrollIntoView({behavior:'smooth',block:'start'});
+  showToast('Example loaded — adjust anything, then generate the card');
+}
+
+/* ---------------- BUILD DIMENSIONS ---------------- */
+const dimWrap=document.getElementById('dimensions');
+DIMENSIONS.forEach((d,i)=>{
+  const el=document.createElement('div');
+  el.className='dim';el.dataset.key=d.key;
+  const weightBadge=d.weight>=2?'<span class="dim-weight">Weighted heavily</span>':(d.weight>1?'<span class="dim-weight">Weighted</span>':'');
+  el.innerHTML=`
+    <div class="dim-top">
+      <div class="dim-tag">
+        <span class="dim-num">${i+1}</span>
+        <span class="dim-name">${d.name}</span>
+        ${weightBadge}
+      </div>
+      <div class="dim-q">${d.q}</div>
+      <div class="dim-core">${d.core}</div>
+    </div>
+    <div class="opts">
+      ${d.opts.map(o=>`
+        <label class="opt lvl-${o.lvl}" data-lvl="${o.lvl}">
+          <input type="radio" name="${d.key}" value="${o.lvl}">
+          <span class="dot"></span>
+          <span class="otext"><b>${o.tag}</b>${o.txt}</span>
+        </label>`).join('')}
+    </div>`;
+  dimWrap.appendChild(el);
+});
+
+dimWrap.addEventListener('change',e=>{
+  if(e.target.type!=='radio')return;
+  const key=e.target.name;
+  state.answers[key]=parseInt(e.target.value,10);
+  const dimEl=e.target.closest('.dim');
+  dimEl.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));
+  e.target.closest('.opt').classList.add('sel');
+  dimEl.classList.add('answered');
+  updateProgress();
+});
+
+function updateProgress(){
+  const done=DIMENSIONS.filter(d=>state.answers[d.key]).length;
+  document.querySelectorAll('.progress-seg').forEach((seg,i)=>{
+    const answered=state.answers[DIMENSIONS[i].key];
+    seg.classList.toggle('done',!!answered);
+    const fill=seg.querySelector('i');
+    if(answered){
+      fill.style.background=answered===3?'var(--teal)':answered===2?'var(--amber)':'var(--rose)';
+    }
+  });
+  document.getElementById('progLabel').textContent=`${done} of 5`;
+}
+
+/* ---------------- SCORING LOGIC ---------------- */
+function computeReadiness(){
+  const a=state.answers;
+  // weighted score
+  let score=0,maxScore=0;
+  DIMENSIONS.forEach(d=>{ score+=a[d.key]*d.weight; maxScore+=3*d.weight; });
+  const pct=score/maxScore;
+
+  const redesignDims=DIMENSIONS.filter(d=>a[d.key]===1);
+  const guardDims=DIMENSIONS.filter(d=>a[d.key]===2);
+  const hardBlock = a.transparency===1 || a.equity===1; // gating rules
+  const heavyWeak = a.agency===1 || a.relationship===1;
+
+  let level; // 'ready' | 'guard' | 'redesign'
+  if(redesignDims.length>=2 || heavyWeak){
+    level='redesign';
+  } else if(hardBlock || redesignDims.length===1){
+    // a single redesign that isn't gating -> guardrails; gating -> redesign-leaning guard
+    level = hardBlock ? 'redesign' : 'guard';
+  } else if(pct>=0.86 && guardDims.length<=1){
+    level='ready';
+  } else {
+    level='guard';
+  }
+  return {level,pct,redesignDims,guardDims,hardBlock,heavyWeak};
+}
+
+const READINESS={
+  ready:{badge:"Ready for a small pilot",icon:"\u2713",cls:"r-ready"},
+  guard:{badge:"Promising, but needs guardrails",icon:"\u25CB",cls:"r-guard"},
+  redesign:{badge:"Redesign before use with students",icon:"\u21BA",cls:"r-redesign"}
+};
+
+/* ---------------- GENERATE CARD ---------------- */
+document.getElementById('genBtn').addEventListener('click',()=>{
+  // gentle context check — enough to ground the reflection
+  const ctxMissing = !document.getElementById('f_use').value.trim()
+    || !state.ctx.f_who
+    || !state.ctx.f_when
+    || !document.getElementById('f_benefit').value.trim()
+    || !document.getElementById('f_evidence').value.trim();
+  if(ctxMissing){
+    showToast("Add a little more context first so the reflection is grounded");
+    document.getElementById('intake').scrollIntoView({behavior:'smooth',block:'start'});
+    return;
+  }
+  const missing=DIMENSIONS.filter(d=>!state.answers[d.key]);
+  if(missing.length){
+    showToast(`Reflect on all five first — ${missing.length} to go`);
+    document.querySelector(`.dim[data-key="${missing[0].key}"]`).scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
+  renderCard();
+});
+
+function why(level,r){
+  const a=state.answers;
+  if(level==='ready'){
+    return "Across the five principles, this use tends to protect your students' thinking, keep you in the loop, and treat AI as support rather than substitute. It looks ready to try with one class, well observed — with the safeguards below kept in view.";
+  }
+  if(level==='redesign'){
+    let reasons=[];
+    if(a.agency===1) reasons.push("your students' own thinking is largely done by the AI");
+    if(a.relationship===1) reasons.push("an important human touchpoint is removed");
+    if(a.transparency===1) reasons.push("there isn't enough human review to catch errors or bias");
+    if(a.equity===1) reasons.push("it likely works best for already-supported students");
+    const lead = reasons.length>1 ? "Two things stand out: " : "One thing stands out: ";
+    return lead + reasons.slice(0,2).join(", and ") + ". These sit too close to the center of what human-centered use protects to move forward as-is — worth redesigning before it reaches your students.";
+  }
+  // guard
+  let focus=[];
+  if(a.transparency===1) focus.push("human oversight");
+  if(a.equity===1) focus.push("equity of access");
+  const guardNames=r.guardDims.map(d=>d.name.split(" /")[0].toLowerCase());
+  let base="This use has real promise, but a few dimensions need guardrails before it's ready for your students";
+  if(focus.length) base+=` — most importantly ${focus.join(" and ")}`;
+  else if(guardNames.length) base+=` — especially around ${guardNames.slice(0,2).join(" and ")}`;
+  return base+". The card below names the specific safeguards to put in place first.";
+}
+
+function renderCard(){
+  const {level,pct,redesignDims,guardDims}=computeReadiness();
+  const meta=READINESS[level];
+  const a=state.answers;
+  const ctx=state.ctx;
+  const g=id=>document.getElementById(id).value.trim();
+
+  const head=document.getElementById('rcardHead');
+  head.className='rcard-head '+meta.cls;
+  document.getElementById('rIcon').textContent=meta.icon;
+  document.getElementById('rBadge').textContent=meta.badge;
+  document.getElementById('rWhy').textContent=why(level,{redesignDims,guardDims});
+
+  // balance visual
+  const balRows=document.getElementById('balRows');
+  balRows.innerHTML='';
+  DIMENSIONS.forEach(d=>{
+    const lvl=a[d.key];
+    const w=lvl===3?100:lvl===2?60:30;
+    const stateTxt=lvl===3?"Strong":lvl===2?"Watch":"Needs work";
+    balRows.innerHTML+=`
+      <div class="bal-row">
+        <div class="bal-name">${d.name}</div>
+        <div class="bal-track"><div class="bal-fill l${lvl}" style="width:${w}%"></div></div>
+        <div class="bal-state l${lvl}">${stateTxt}</div>
+      </div>`;
+  });
+
+  // helper: pick the protect line
+  const protectLine=key=>DIMENSIONS.find(d=>d.key===key).protect[a[key]];
+
+  // strength to preserve — from the strongest dimension (weight breaks ties)
+  const strengthLine=(()=>{
+    const ranked=[...DIMENSIONS].sort((x,y)=>{
+      if(a[y.key]!==a[x.key]) return a[y.key]-a[x.key];
+      return y.weight-x.weight;
+    });
+    const top=ranked[0];
+    const STRONG={
+      agency:"Students are doing real thinking here — that's the core of this use working. Keep the task designed so the AI never becomes the shortcut.",
+      relationship:"This genuinely serves the teacher-student relationship. Protect that as the reason the use exists, not a side effect.",
+      voice:"Teachers and/or students have a hand in shaping this. Keep that loop open as it scales — it's what keeps the use grounded.",
+      equity:"Access was considered up front. Hold onto that as conditions change, and keep checking who it reaches.",
+      transparency:"A human can see and override the AI here. Keep that review step even once it feels routine — it's the safeguard."
+    };
+    const MODERATE={
+      agency:"There's a real chance to keep students doing the thinking — build the task around that and it becomes the strength.",
+      relationship:"There's room for this to deepen teacher-student connection — make that the explicit goal and it becomes the strength.",
+      voice:"Bringing teachers and students into shaping this is the clearest path to making it stick.",
+      equity:"Designing for access from the start is the highest-leverage thing you can protect here.",
+      transparency:"A clear human-review step is the safeguard most worth building in first."
+    };
+    return a[top.key]>=3 ? STRONG[top.key] : MODERATE[top.key];
+  })();
+
+  // reflection card body rows
+  const rows=[
+    ["Use case", g('f_use')||"—"],
+    ["Context", [ctx.f_grade,g('f_subject')].filter(Boolean).join(" · ")||"—"],
+    ["Primary user", ctx.f_who||"—"],
+    ["When used", ctx.f_when||"—"],
+    ["Intended student benefit", g('f_benefit')||"—"],
+    ["Strength to preserve", strengthLine],
+    ["Student thinking to protect", protectLine('agency')],
+    ["Your role / relationship to protect", protectLine('relationship')],
+    ["Voice / co-design move", protectLine('voice')],
+    ["Equity / access check", protectLine('equity')],
+    ["Transparency / oversight safeguard", protectLine('transparency')],
+    ["Evidence to collect if piloted", evidenceLine()],
+    ["Next step before using with students", nextStep(level)]
+  ];
+  const body=document.getElementById('rcardBody');
+  body.innerHTML=`<div class="rc-section-label" style="margin-bottom:6px">The card</div>`;
+  rows.forEach(([k,v])=>{
+    body.innerHTML+=`<div class="rc-row"><div class="rc-k">${k}</div><div class="rc-v">${v}</div></div>`;
+  });
+
+  // implementation lens
+  renderLens(level);
+
+  document.getElementById('cardWrap').classList.add('show');
+  document.getElementById('cardWrap').scrollIntoView({behavior:'smooth',block:'start'});
+  window._lastCard={level,rows,meta};
+}
+
+function evidenceLine(){
+  const a=state.answers, ev=document.getElementById('f_evidence').value.trim();
+  const parts=[];
+  if(ev) parts.push(ev);
+  if(a.agency<3) parts.push("samples of student thinking before and after the AI is involved");
+  if(a.relationship<3) parts.push("where the teacher's reclaimed time actually went");
+  if(a.equity<3) parts.push("how it worked for students with the least access or support");
+  if(a.transparency<3) parts.push("how often teacher review caught an AI error");
+  if(parts.length===0) parts.push("a simple before/after on learning, not just time saved");
+  // dedupe-ish + cap
+  return parts.slice(0,3).join("; ") + ".";
+}
+
+function nextStep(level){
+  const a=state.answers;
+  if(level==='redesign'){
+    if(a.agency===1) return "Redesign the task so students generate and defend their own thinking first — then bring this back through the tool.";
+    if(a.relationship===1) return "Restore the human touchpoint this removes (have AI prepare for it, not replace it), then re-reflect.";
+    if(a.transparency===1) return "Add a required teacher review step before any output reaches students, then re-reflect.";
+    if(a.equity===1) return "Redesign for the students with the least access first, then re-reflect.";
+    return "Rework the weakest dimension, then run it through the tool again.";
+  }
+  if(level==='guard'){
+    // point at highest-priority guardrail
+    if(a.transparency===2||a.transparency===1) return "Set the teacher-review checkpoint before piloting — decide who checks what, and when.";
+    if(a.equity===2||a.equity===1) return "Answer the access questions (language, device, reading level, disability, privacy) before piloting.";
+    if(a.relationship===2) return "Name where the saved time returns to students, then run a two-week observed pilot.";
+    return "Put the top guardrail in place, then run a small, observed pilot with one class.";
+  }
+  return "Run a small, time-boxed pilot with one class or group, collect the evidence above, and review with a colleague or coach before expanding.";
+}
+
+/* ---------------- IMPLEMENTATION LENS ---------------- */
+const LENS_Q={
+  agency:"What student work will you see before relying on the AI's output?",
+  relationship:"Where will your judgment and connection remain clearly required?",
+  voice:"How will you and your students help shape and adjust this use?",
+  equity:"Which students might need a different access path, language, or reading-level support?",
+  transparency:"How will people know when, why, and how AI is being used — and who checks it?"
+};
+const LENS_EVIDENCE="What evidence would show this improved learning, not just saved time?";
+
+function renderLens(level){
+  // rank dimensions weakest-first, weight as tiebreaker
+  const ranked=[...DIMENSIONS].sort((x,y)=>{
+    const ax=state.answers[x.key], ay=state.answers[y.key];
+    if(ax!==ay) return ax-ay;
+    return y.weight-x.weight;
+  });
+  const weak=ranked.filter(d=>state.answers[d.key]<3);
+  const chosen=(weak.length?weak:ranked).slice(0,4).map(d=>LENS_Q[d.key]);
+  chosen.push(LENS_EVIDENCE);
+  const list=document.getElementById('lensList');
+  list.innerHTML=chosen.map(q=>`<li>${q}</li>`).join('');
+}
+
+/* ---------------- COPY ---------------- */
+document.getElementById('copyBtn').addEventListener('click',()=>{
+  if(!window._lastCard)return;
+  const ctx=state.ctx, g=id=>document.getElementById(id).value.trim();
+  const {level,rows}=window._lastCard;
+  const R=v=>rows.find(r=>r[0]===v)?.[1]||"—";
+  const lensQs=[...document.querySelectorAll('#lensList li')].map(li=>"  - "+li.textContent);
+  const txt=
+`KEEP THE THINKING · CLASSROOM AI REFLECTION CARD
+
+Use case: ${g('f_use')||"—"}
+Context: ${[ctx.f_grade,g('f_subject')].filter(Boolean).join(" · ")||"—"}
+Primary user: ${ctx.f_who||"—"}
+When used: ${ctx.f_when||"—"}
+Intended student benefit: ${g('f_benefit')||"—"}
+Shaped so far by: ${(ctx.f_shaped&&ctx.f_shaped.length)?ctx.f_shaped.join(", "):"—"}
+
+Readiness read: ${READINESS[level].badge}
+Why this read appeared: ${document.getElementById('rWhy').textContent}
+
+Strength to preserve: ${R("Strength to preserve")}
+Student thinking to protect: ${R("Student thinking to protect")}
+Your role/relationship to protect: ${R("Your role / relationship to protect")}
+Voice/co-design move: ${R("Voice / co-design move")}
+Equity/access check: ${R("Equity / access check")}
+Transparency/oversight safeguard: ${R("Transparency / oversight safeguard")}
+Evidence to collect: ${R("Evidence to collect if piloted")}
+Next step before pilot: ${R("Next step before using with students")}
+
+Before a small pilot, ask:
+${lensQs.join("\n")}
+
+— Generated with Keep the Thinking, a classroom AI reflection tool by Arielle Rosenberg.`;
+  navigator.clipboard.writeText(txt).then(()=>showToast("Reflection card copied to clipboard"));
+});
+
+document.getElementById('printBtn').addEventListener('click',()=>window.print());
+
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  state.answers={}; state.ctx={f_grade:"",f_who:"",f_when:"",f_shaped:[]};
+  document.querySelectorAll('input[type=text],textarea').forEach(i=>i.value='');
+  document.querySelectorAll('.pill.on').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.opt.sel').forEach(o=>o.classList.remove('sel'));
+  document.querySelectorAll('input[type=radio]').forEach(r=>r.checked=false);
+  document.querySelectorAll('.dim.answered').forEach(d=>d.classList.remove('answered'));
+  updateProgress();
+  document.getElementById('cardWrap').classList.remove('show');
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+/* ---------------- TOAST ---------------- */
+let toastT;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600);
+}
+</script>
+</body>
+</html>
